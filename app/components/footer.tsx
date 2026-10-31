@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 export default function Footer() {
+  
   const currentYear = new Date().getFullYear();
   return (
     <footer className="w-full bg-black text-white px-6 md:px-10 pt-12 pb-6">
