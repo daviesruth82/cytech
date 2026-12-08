@@ -7,7 +7,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({ variant = "dark", className = "", children, ...props }: ButtonProps) {
   
   const variants = {
-    dark: "bg-black text-white hover:bg-gray-300",
+    dark: "bg-orange-500 text-white hover:bg-orange-600",
     transparent: "bg-transparent text-black hover:bg-gray-100 border border-gray-300 dark:text-black dark:hover:bg-gray-800",
   };
 

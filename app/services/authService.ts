@@ -10,19 +10,14 @@ export type SignupData = {
 export async function signupUser(userData: SignupData) {
   const response = await fetch(`${API_URL}/auth/signup`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
   });
 
   const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      result.message || "Registration failed. Please try again."
-    );
+    throw new Error(result.message || "Signup failed");
   }
 
   return result;
