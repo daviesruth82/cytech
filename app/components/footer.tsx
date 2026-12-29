@@ -1,9 +1,15 @@
+
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function Footer() {
-  
-  const currentYear = new Date().getFullYear();
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
+
   return (
     <footer className="w-full bg-black text-white px-6 md:px-10 pt-12 pb-6">
 
@@ -43,7 +49,7 @@ export default function Footer() {
       {/* Copyright */}
       <div className="max-w-7xl mx-auto border-t border-gray-700 mt-10 pt-6 text-center">
         <p className="text-sm text-gray-500">
-          © {currentYear} Cytech. All rights reserved.
+          © {currentYear ?? ""} Cytech. All rights reserved.
         </p>
       </div>
 

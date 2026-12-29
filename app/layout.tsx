@@ -27,11 +27,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Suspense fallback={null}>
-          <Footer />
+        <Suspense fallback={<div className="h-20" />}>
+          <Header />
         </Suspense>
+
+        <main className="flex-1">{children}</main>
+
+        <Footer />
       </body>
     </html>
   );

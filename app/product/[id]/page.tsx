@@ -1,8 +1,10 @@
+
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getProductById } from "../../services/productService";
 import ProductDetails from "../../details/productDetails";
 
-export default async function ProductPage({
+async function ProductContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -21,4 +23,22 @@ export default async function ProductPage({
   if (!product) notFound();
 
   return <ProductDetails product={product} />;
+}
+
+export default function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          Loading product...
+        </div>
+      }
+    >
+      <ProductContent params={params} />
+    </Suspense>
+  );
 }
