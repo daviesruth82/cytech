@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
-import { getProduct, products } from "../../lib/product";
+import { getProductById } from "../../services/productService";
 import ProductDetails from "../../details/productDetails";
-
-export function generateStaticParams() {
-  return products.map((p) => ({ id: p.id }));
-}
 
 export default async function ProductPage({
   params,
@@ -12,7 +8,16 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = getProduct(id);
+
+  let product;
+
+  try {
+    product = await getProductById(id);
+  } catch (error) {
+    console.error("Failed to fetch product:", error);
+    notFound();
+  }
+
   if (!product) notFound();
 
   return <ProductDetails product={product} />;

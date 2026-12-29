@@ -1,61 +1,91 @@
-
+import Image from "next/image";
 import Link from "next/link";
-import { Button } from "./button";
+
 import type { Product } from "../lib/product";
+
+interface ProductCardProps {
+  product: Product;
+}
 
 export default function ProductCard({
   product,
-}: {
-  product: Product;
-}) {
-  return (
-    <article className="w-full max-w-[320px] sm:w-[35%] sm:max-w-none md:w-[23%] bg-white border border-gray-200 rounded-xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+}: ProductCardProps) {
+  const price = product.price / 100;
 
-      {/* Product Image */}
-      <Link href={`/product/${product.id}`}>
-        <div className="w-full h-[200px] bg-gray-50 overflow-hidden">
-          <img
-            src={product.images[0]}
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+  }).format(price);
+
+  const isAvailable = product.stock > 0;
+
+  return (
+    <div className="w-full sm:w-[48%] lg:w-[23%] bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-shadow duration-300">
+
+      {/* PRODUCT IMAGE */}
+      <Link
+        href={`/product/${product.id}`}
+        className="block relative w-full h-[220px] bg-gray-100"
+      >
+        {product.imageUrl ? (
+          <Image
+            src={product.imageUrl}
             alt={product.name}
-            className="w-full h-full object-contain p-3 transition-transform duration-300 hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 48vw, 23vw"
+            className="object-contain p-3"
           />
-        </div>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-gray-400">
+            No image available
+          </div>
+        )}
       </Link>
 
-      {/* Product Information */}
+      {/* PRODUCT DETAILS */}
       <div className="p-4">
 
-        {/* Category */}
-        <p className="text-xs font-semibold text-orange-500 uppercase tracking-wide">
-          {product.category.replace("-", " ")}
+        {/* CATEGORY */}
+        <p className="text-orange-500 text-xs font-semibold uppercase mb-2">
+          {product.category?.name || "Gadget"}
         </p>
 
-        {/* Product Name */}
+        {/* PRODUCT NAME */}
         <Link href={`/product/${product.id}`}>
-          <h3 className="text-lg font-bold text-[#111111] mt-2 hover:text-orange-500 transition-colors">
+          <h3 className="text-base font-bold text-gray-900 hover:text-orange-500 transition-colors line-clamp-1">
             {product.name}
           </h3>
         </Link>
 
-        {/* Description */}
-        <p className="text-sm text-gray-500 mt-1 line-clamp-2">
-          {product.tagline}
+        {/* DESCRIPTION */}
+        <p className="text-sm text-gray-500 mt-2 line-clamp-2">
+          {product.description}
         </p>
 
-        {/* Price */}
-        <p className="text-lg font-bold text-[#111111] mt-3">
-          ${product.price.toLocaleString()}
-        </p>
+        {/* PRICE AND STOCK */}
+        <div className="mt-4 flex justify-between items-center gap-2">
+          <p className="text-lg font-bold text-gray-900">
+            {formattedPrice}
+          </p>
 
-        {/* Add to Cart */}
-        <Button
-          variant="dark"
-          className="mt-4 w-full bg-orange-500 hover:bg-orange-600 text-white"
+          <span
+            className={`text-xs font-medium ${
+              isAvailable ? "text-green-600" : "text-red-500"
+            }`}
+          >
+            {isAvailable ? "In Stock" : "Out of Stock"}
+          </span>
+        </div>
+
+        {/* VIEW PRODUCT */}
+        <Link
+          href={`/product/${product.id}`}
+          className="mt-4 block w-full text-center bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2.5 rounded-lg transition-colors"
         >
-          Add to Cart
-        </Button>
+          View Product
+        </Link>
 
       </div>
-    </article>
+    </div>
   );
 }

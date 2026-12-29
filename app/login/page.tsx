@@ -3,10 +3,14 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { Button } from "../components/button";
+import { loginUser } from "../services/authService";
 
 export default function Login() {
+  const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -15,25 +19,39 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setError("");
-    setSuccess("");
 
     try {
       setLoading(true);
 
-      // Login API will be connected here.
-      console.log({
-        email,
+      const result = await loginUser({
+        email: email.trim(),
         password,
-        rememberMe,
       });
 
-      setSuccess("Login form submitted successfully.");
+      // Check if the backend returned a token
+      if (!result.token) {
+        throw new Error("Login successful, but no authentication token was returned.");
+      }
+
+      // Clear any previous login data
+      localStorage.removeItem("cytechToken");
+      localStorage.removeItem("cytechUser");
+      sessionStorage.removeItem("cytechToken");
+      sessionStorage.removeItem("cytechUser");
+
+      // Store token based on Remember Me selection
+      const storage = rememberMe ? localStorage : sessionStorage;
+
+      storage.setItem("cytechToken", result.token);
+      storage.setItem("cytechUser", JSON.stringify(result.Userdata));
+
+      // Redirect to homepage
+      router.push("/");
 
     } catch (err) {
       setError(
@@ -175,16 +193,6 @@ export default function Login() {
                 className="text-red-600 text-sm bg-red-50 p-3 rounded-lg"
               >
                 {error}
-              </p>
-            )}
-
-            {/* Success Message */}
-            {success && (
-              <p
-                role="status"
-                className="text-green-700 text-sm bg-green-50 p-3 rounded-lg"
-              >
-                {success}
               </p>
             )}
 

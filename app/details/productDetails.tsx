@@ -5,21 +5,58 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "../components/button";
 import type { Product } from "../lib/product";
+import { addToCart } from "../services/cartService";
 
 export default function ProductDetails({
   product,
 }: {
   product: Product;
 }) {
-  const [activeImage, setActiveImage] = useState(0);
-  const [color, setColor] = useState(product.colors[0]);
   const [qty, setQty] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+
+  // CONVERT PRICE FROM KOBO TO NAIRA
+  const price = product.price / 100;
+
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+  }).format(price);
+
+  const isAvailable = product.stock > 0;
+
+  // ADD PRODUCT TO CART
+  async function handleAddToCart() {
+    setError("");
+    setSuccess("");
+
+    try {
+      setLoading(true);
+
+      await addToCart(product.id, qty);
+
+      setSuccess("Product successfully added to your cart!");
+
+      // UPDATE HEADER CART COUNT
+      window.dispatchEvent(new Event("cartUpdated"));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to add product to cart. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="w-full bg-white font-sans flex justify-center py-8">
       <div className="w-[95%] max-w-6xl">
 
-        {/* Back link */}
+        {/* BACK LINK */}
         <Link
           href="/"
           className="text-sm text-gray-600 hover:text-orange-500 transition-colors"
@@ -29,85 +66,57 @@ export default function ProductDetails({
 
         <div className="mt-6 grid gap-10 md:grid-cols-2">
 
-          {/* Product Gallery */}
+          {/* PRODUCT IMAGE */}
           <div>
             <div className="w-full h-[350px] md:h-[480px] bg-gray-50 rounded-xl overflow-hidden">
-              <img
-                src={product.images[activeImage]}
-                alt={product.name}
-                className="w-full h-full object-contain p-4"
-              />
-            </div>
-
-            {/* Image thumbnails */}
-            <div className="mt-4 flex gap-3 flex-wrap">
-              {product.images.map((src, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImage(i)}
-                  aria-label={`View product image ${i + 1}`}
-                  aria-pressed={i === activeImage}
-                  className={`h-20 w-20 overflow-hidden rounded-lg border-2 transition-colors ${
-                    i === activeImage
-                      ? "border-orange-500"
-                      : "border-gray-200 hover:border-orange-300"
-                  }`}
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    className="h-full w-full object-contain p-1"
-                  />
-                </button>
-              ))}
+              {product.imageUrl ? (
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="w-full h-full object-contain p-4"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                  No image available
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Product Information */}
+          {/* PRODUCT INFORMATION */}
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-black">
+            <p className="text-sm font-semibold text-orange-500 uppercase">
+              {product.category?.name || "Gadget"}
+            </p>
+
+            <h1 className="mt-2 text-3xl md:text-4xl font-bold text-black">
               {product.name}
             </h1>
 
-            <p className="mt-2 text-gray-600">
-              {product.tagline}
-            </p>
-
-            {/* Price */}
+            {/* PRICE */}
             <p className="mt-5 text-3xl font-bold text-orange-500">
-              ${product.price.toLocaleString()}
+              {formattedPrice}
             </p>
 
-            {/* Description */}
+            {/* DESCRIPTION */}
             <p className="mt-5 text-gray-700 leading-7">
               {product.description}
             </p>
 
-            {/* Colour Selection */}
-            <div className="mt-7">
-              <p className="text-sm font-semibold text-black">
-                Select Colour
-              </p>
-
-              <div className="mt-3 flex gap-4">
-                {product.colors.map((c) => (
-                  <button
-                    key={c}
-                    aria-label={`Select colour ${c}`}
-                    aria-pressed={color === c}
-                    onClick={() => setColor(c)}
-                    style={{ backgroundColor: c }}
-                    className={`h-9 w-9 rounded-full border border-gray-300 transition-all ${
-                      color === c
-                        ? "ring-2 ring-orange-500 ring-offset-2"
-                        : ""
-                    }`}
-                  />
-                ))}
-              </div>
+            {/* AVAILABILITY */}
+            <div className="mt-5">
+              <span
+                className={`text-sm font-semibold ${
+                  isAvailable ? "text-green-600" : "text-red-500"
+                }`}
+              >
+                {isAvailable
+                  ? `${product.stock} items available`
+                  : "Out of Stock"}
+              </span>
             </div>
 
-            {/* Quantity */}
+            {/* QUANTITY */}
             <div className="mt-7">
               <p className="text-sm font-semibold text-black mb-3">
                 Quantity
@@ -115,10 +124,15 @@ export default function ProductDetails({
 
               <div className="flex items-center w-fit border border-gray-300 rounded-lg overflow-hidden">
                 <button
+                  type="button"
                   aria-label="Decrease quantity"
-                  disabled={qty <= 1}
+                  disabled={qty <= 1 || loading}
                   className="px-4 py-2 text-black hover:bg-gray-100 disabled:opacity-40"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  onClick={() => {
+                    setQty((q) => Math.max(1, q - 1));
+                    setSuccess("");
+                    setError("");
+                  }}
                 >
                   −
                 </button>
@@ -128,50 +142,84 @@ export default function ProductDetails({
                 </span>
 
                 <button
+                  type="button"
                   aria-label="Increase quantity"
-                  className="px-4 py-2 text-black hover:bg-gray-100"
-                  onClick={() => setQty((q) => q + 1)}
+                  disabled={qty >= product.stock || loading}
+                  className="px-4 py-2 text-black hover:bg-gray-100 disabled:opacity-40"
+                  onClick={() => {
+                    setQty((q) => Math.min(product.stock, q + 1));
+                    setSuccess("");
+                    setError("");
+                  }}
                 >
                   +
                 </button>
               </div>
             </div>
 
-            {/* Add to Cart */}
+            {/* SUCCESS MESSAGE */}
+            {success && (
+              <p
+                role="status"
+                className="mt-4 text-sm text-green-600 bg-green-50 p-3 rounded-lg"
+              >
+                {success}
+              </p>
+            )}
+
+            {/* ERROR MESSAGE */}
+            {error && (
+              <p
+                role="alert"
+                className="mt-4 text-sm text-red-600 bg-red-50 p-3 rounded-lg"
+              >
+                {error}
+              </p>
+            )}
+
+            {/* ADD TO CART */}
             <Button
               variant="dark"
-              className="mt-7 w-full md:w-auto md:px-12"
-              onClick={() =>
-                console.log({
-                  id: product.id,
-                  name: product.name,
-                  color,
-                  qty,
-                  price: product.price,
-                })
-              }
+              className="mt-7 w-full md:w-auto md:px-12 disabled:opacity-60 disabled:cursor-not-allowed"
+              disabled={!isAvailable || loading}
+              onClick={handleAddToCart}
             >
-              Add to Cart
+              {loading
+                ? "Adding to Cart..."
+                : isAvailable
+                  ? "Add to Cart"
+                  : "Out of Stock"}
             </Button>
 
-            {/* Product Specifications */}
+            {/* PRODUCT INFORMATION */}
             <div className="mt-9">
               <h2 className="text-lg font-bold text-black mb-3">
-                Product Specifications
+                Product Information
               </h2>
 
               <dl className="divide-y divide-gray-200 rounded-lg border border-gray-200">
-                {product.specs.map((s) => (
-                  <div
-                    key={s.label}
-                    className="flex justify-between gap-4 p-4 text-sm"
-                  >
-                    <dt className="text-gray-600">{s.label}</dt>
-                    <dd className="font-semibold text-black text-right">
-                      {s.value}
-                    </dd>
-                  </div>
-                ))}
+
+                <div className="flex justify-between gap-4 p-4 text-sm">
+                  <dt className="text-gray-600">Product Name</dt>
+                  <dd className="font-semibold text-black text-right">
+                    {product.name}
+                  </dd>
+                </div>
+
+                <div className="flex justify-between gap-4 p-4 text-sm">
+                  <dt className="text-gray-600">Category</dt>
+                  <dd className="font-semibold text-black text-right">
+                    {product.category?.name || "N/A"}
+                  </dd>
+                </div>
+
+                <div className="flex justify-between gap-4 p-4 text-sm">
+                  <dt className="text-gray-600">Stock</dt>
+                  <dd className="font-semibold text-black text-right">
+                    {product.stock}
+                  </dd>
+                </div>
+
               </dl>
             </div>
 

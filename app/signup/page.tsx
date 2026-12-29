@@ -3,11 +3,14 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { Button } from "../components/button";
 import { signupUser } from "../services/authService";
 
 export default function Signup() {
+  const router = useRouter();
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,17 +38,14 @@ export default function Signup() {
     try {
       setLoading(true);
 
-      const result = await signupUser({
-        fullName: fullName.trim(),
+      await signupUser({
+        name: fullName.trim(),
         email: email.trim(),
         password,
       });
 
-      setSuccess(
-        result?.data?.message ||
-        result?.message ||
-        "Registration successful. Please check your email."
-      );
+      // Navigate to OTP page after successful signup
+      router.push(`/otp?email=${encodeURIComponent(email.trim())}`);
 
     } catch (err) {
       setError(
@@ -220,16 +220,6 @@ export default function Signup() {
                 className="text-red-600 text-sm bg-red-50 p-3 rounded-lg"
               >
                 {error}
-              </p>
-            )}
-
-            {/* Success Message */}
-            {success && (
-              <p
-                role="status"
-                className="text-green-700 text-sm bg-green-50 p-3 rounded-lg"
-              >
-                {success}
               </p>
             )}
 
